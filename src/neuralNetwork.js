@@ -183,5 +183,6 @@ class NeuralNetwork {
                 result[i][j] = Math.random() < 0.5 ? a[i][j] : b[i][j];
             }
         }
+        return result;
     }
 }
