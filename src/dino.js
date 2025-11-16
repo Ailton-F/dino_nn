@@ -2,15 +2,16 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 // Extract source code from Chromium by congerh.
-(function() {
+const dino = (function() {
 'use strict';
+
 /**
  * T-Rex runner.
  * @param {string} outerContainerId Outer containing element id.
  * @param {Object} opt_config
  * @constructor
  * @export
- */
+*/
 function Runner(outerContainerId, opt_config) {
   // Singleton
   if (Runner.instance_) {
@@ -1911,6 +1912,11 @@ Trex.prototype = {
  * @constructor
  */
 function DistanceMeter(canvas, spritePos, canvasWidth) {
+  if(DistanceMeter.instance_) {
+    return DistanceMeter.instance_;
+  }
+  DistanceMeter.instance = this;
+
   this.canvas = canvas;
   this.canvasCtx = canvas.getContext('2d');
   this.image = Runner.imageSprite;
@@ -2589,7 +2595,6 @@ Horizon.config = {
   MAX_CLOUDS: 6
 };
 
-
 Horizon.prototype = {
   /**
    * Initialise the horizon. Just add the line and a cloud. No obstacles.
@@ -2763,8 +2768,17 @@ Horizon.prototype = {
         this.dimensions.WIDTH));
   }
 };
+
+// return {Trex, Runner, DistanceMeter, Cloud, NightMode, HorizonLine, Horizon};
+window['Trex'] = Trex;
+window['DistanceMeter'] = DistanceMeter;
+window['Cloud'] = Cloud;
+window['NightMode'] = NightMode;
+window['HorizonLine'] = HorizonLine;
+window['Horizon'] = Horizon;
 })();
 
+window['dino'] = dino;
 var HIDDEN_CLASS = 'hidden';
 
 function onDocumentLoad() {
