@@ -547,3 +547,152 @@ html[subframe] body {
   transition: transform 250ms cubic-bezier(0.4, 0.0, 1, 1) .4s;
   z-index: 2;
 }
+
+.arcade-mode .runner-canvas {
+  transition: opacity 250ms cubic-bezier(0.4, 0.0, 1, 1) .4s;
+}
+
+.arcade-mode.playing .runner-container {
+  transform: scale(2);
+}
+
+.arcade-mode.playing .runner-canvas {
+  opacity: 1;
+}
+
+.arcade-mode.crashed .runner-container {
+  transform: scale(1);
+}
+
+.arcade-mode.crashed .runner-canvas {
+  opacity: 0;
+}
+
+.arcade-mode.crashed #main-content {
+  opacity: 1;
+  transition: opacity 250ms cubic-bezier(0.0, 0.0, 0.2, 1) .4s;
+}
+
+.arcade-mode.crashed #buttons {
+  opacity: 1;
+  transition: opacity 250ms cubic-bezier(0.0, 0.0, 0.2, 1) .4s;
+}
+
+.control-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background-color: #f0f0f0;
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 15px;
+}
+
+.stat-card {
+  background-color: #fff;
+  padding: 15px;
+  border-radius: 8px;
+  text-align: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.stat-label {
+  font-size: 0.9em;
+  color: #666;
+  margin-bottom: 5px;
+}
+
+.stat-value {
+  font-size: 1.5em;
+  font-weight: bold;
+  color: #333;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.btn-start, .btn-stop, .btn-reset {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 5px;
+  color: #fff;
+  font-size: 1em;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.btn-start {
+  background-color: #4CAF50; /* Verde */
+}
+
+.btn-start:hover {
+  background-color: #45a049;
+}
+
+.btn-stop {
+  background-color: #f44336; /* Vermelho */
+}
+
+.btn-stop:hover {
+  background-color: #da190b;
+}
+
+.btn-reset {
+  background-color: #2196F3; /* Azul */
+}
+
+.btn-reset:hover {
+  background-color: #0b7dda;
+}
+
+.speed-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#speedSlider {
+  width: 150px;
+}
+
+.speed-value {
+  font-weight: bold;
+}
+
+.nn-layer {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.nn-neuron {
+  width: 20px;
+  height: 20px;
+  background-color: #ccc;
+  border-radius: 50%;
+  transition: background-color 0.2s;
+}
+
+.nn-neuron.active {
+  background-color: #e74c3c; /* Vermelho */
+}
+
+.layer-label {
+  font-size: 0.8em;
+  color: #333;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  margin-right: 10px;
+  margin-left: 5px;
+}

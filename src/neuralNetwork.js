@@ -30,7 +30,7 @@ class NeuralNetwork {
     }
 
     // Função principal FEEDFORWARD
-    feedForward(inputArray) {
+    feedForward(inputArray, returnHidden = false) {
         // Converter o array de entrada em uma matriz coluna
         let inputs = this.arrayToMatrix(inputArray);
 
@@ -45,6 +45,13 @@ class NeuralNetwork {
         let output = this.matrixMultiply(this.weightsHO, hidden);
         output = this.matrixAdd(output, this.biasO);
         output = this.applyActivationFunction(output, (x)=> this.sigmoid(x));
+
+        if (returnHidden) {
+            return {
+                output: this.matrixToArray(output),
+                hidden: this.matrixToArray(hidden)
+            };
+        }
 
         // Converter a matriz de saída de volta para um array
         return this.matrixToArray(output);

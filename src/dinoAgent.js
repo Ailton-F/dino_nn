@@ -6,18 +6,19 @@ class DinoAgent {
             this.brain = brain;
         } else {
             // Inputs: distância ao obstáculo, altura do obstáculo, velocidade do jogo, altura do dino
-            // Hidden: 8 neurônios
-            // Outputs: pular, abaixar
-            this.brain = new NeuralNetwork(4, 8, 2);
+            // Hidden: 4 neurônios
+            // Outputs: pular, abaixar, ir reto
+            this.brain = new NeuralNetwork(4, 4, 3);
         }
 
         this.score = 0;
         this.fitness = 0;
         this.alive = true;
+        this.finalOutput = [];
     }
 
-    // Decide se deve pular ou abaixar baseado nas entradas
-    think(inputs) {
+    // Decide se deve pular, abaixar ou ir reto baseado nas entradas
+    think(inputs, returnHidden = false) {
         // Normalizar os inputs para valores entre 0 e 1
         let normalizedInputs = [
             inputs.distance / 1000,  // Distância normalizada
@@ -27,20 +28,40 @@ class DinoAgent {
         ];
 
         // Obter a decisão da rede neural
-        let output = this.brain.feedForward(normalizedInputs);
+        const brainOutput = this.brain.feedForward(normalizedInputs, returnHidden);
+        this.finalOutput = returnHidden ? brainOutput.output : brainOutput;
 
-        // output[0] = probabilidade de pular
-        // output[1] = probabilidade de abaixar
+        console.log(brainOutput);
+        if (returnHidden) {
+            const output = brainOutput.output;
+            const maxIndex = output.indexOf(Math.max(...output));
+            return {
+                decision: {
+                    jump: maxIndex === 0,
+                    duck: maxIndex === 1,
+                    straight: maxIndex === 2
+                },
+                hidden: brainOutput.hidden,
+                inputs: normalizedInputs
+            };
+        }
+
+        const output = brainOutput;
+        const maxIndex = output.indexOf(Math.max(...output));
 
         return {
-            jump: output[0] > 0.5,
-            duck: output[1] > 0.5
+            jump: maxIndex === 0,
+            duck: maxIndex === 1,
+            straight: maxIndex === 2
         };
     }
 
     // Calcular fitness baseado no score
     calculateFitness() {
-        this.fitness = this.score * this.score;
+        // Usamos uma função exponencial para que scores negativos não zerem o fitness
+        // e para recompensar exponencialmente scores mais altos.
+        // O score é normalizado para evitar números excessivamente grandes.
+        this.fitness = Math.exp(this.score / 100);
     }
 
     // Criar um clone deste dino

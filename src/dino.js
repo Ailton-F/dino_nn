@@ -1898,6 +1898,20 @@ Trex.prototype = {
     this.midair = false;
     this.speedDrop = false;
     this.jumpCount = 0;
+  },
+
+  /**
+   * Jump one time, without keeping jumping key pressed.
+   */
+  stopJump: function(speed) {
+    if (!this.jumping) {
+      this.update(0, Trex.status.JUMPING);
+      // Tweak the jump velocity based on the speed.
+      this.jumpVelocity = this.config.INIITAL_JUMP_VELOCITY - (speed / 10);
+      this.jumping = false;
+      this.reachedMinHeight = true;
+      this.speedDrop = true;
+    }
   }
 };
 

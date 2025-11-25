@@ -56,6 +56,7 @@ function startTraining() {
     // Garantir que o jogo está rodando
     if (Runner.instance_ && !Runner.instance_.playing) {
         Runner.instance_.play();
+        Runner.instance_.tRex.startJump(0);
     }
 
     // Iniciar o loop de treinamento
@@ -87,10 +88,8 @@ function gameLoop() {
     }
 
     // Executar múltiplos frames baseado na velocidade
-    for (let i = 0; i < speed; i++) {
-        if (Runner.instance_ && Runner.instance_.playing) {
-            think();
-        }
+    if (Runner.instance_ && Runner.instance_.playing) {
+        think();
     }
 
     // Atualizar estatísticas periodicamente
@@ -107,70 +106,131 @@ function think() {
     if (!Runner.instance_ || !Runner.instance_.playing) return;
 
     const currentDino = ga.getCurrentDino();
+    const tRex = Runner.instance_.tRex;
+    const obstacles = Runner.instance_.horizon.obstacles;
 
-    // Obter informações do jogo
+    // --- RECOMPENSA POR SOBREVIVÊNCIA ---
+    currentDino.score += 0.1;
+
+    // --- RECOMPENSA POR PASSAR OBSTÁCULOS ---
+    obstacles.forEach(obstacle => {
+        // Verifica se o dinossauro acabou de passar do obstáculo e se o obstáculo ainda não foi pontuado.
+        if (!obstacle.scored && obstacle.xPos + obstacle.width < tRex.xPos) {
+            currentDino.score += 25; // Recompensa grande e única
+            obstacle.scored = true; // Marca como pontuado para não recompensar de novo
+        }
+    });
+
+    // --- LÓGICA DA REDE NEURAL ---
     const inputs = getGameInputs();
 
-    // Se não há obstáculos visíveis, não fazer nada
-    if (inputs.distance === 1000) {
+    // Penalizar ações desnecessárias se não houver obstáculo à vista
+    if (inputs.distance > 900) { // Usando > 900 como margem para "nenhum obstáculo"
+        const decision = currentDino.think(inputs, false).decision || currentDino.think(inputs, false);
+        if (decision.jump || decision.duck) {
+            currentDino.score -= 2.0; // Punição AUMENTADA por pular ou abaixar no vazio
+        }
+        // Nenhuma ação de pulo ou desvio é executada se o caminho estiver livre
+        updateNNVisualization(inputs, null, { straight: true });
         return;
     }
 
-    // Pensar e tomar decisão
-    const decision = currentDino.think(inputs);
+    // Tomar a decisão com base nos inputs
+    const agentOutput = currentDino.think(inputs, true);
+    const decision = agentOutput.decision;
 
     // Executar a ação
-    if (decision.jump && Runner.instance_.tRex.jumping === false &&
-        Runner.instance_.tRex.ducking === false) {
-        // Simular tecla de espaço para pular
-        Runner.instance_.tRex.startJump(Runner.instance_.currentSpeed);
+    if (decision.jump && !tRex.jumping && !tRex.ducking) {
+        tRex.startJump(Runner.instance_.currentSpeed);
+    } else if (!decision.jump && tRex.jumping) {
+        tRex.stopJump(Runner.instance_.currentSpeed);
     }
 
-    if (decision.duck && !Runner.instance_.tRex.jumping) {
-        // Simular tecla para abaixar
-        if (!Runner.instance_.tRex.ducking) {
-            Runner.instance_.tRex.setDuck(true);
+    if (decision.duck && !tRex.jumping) {
+        if (!tRex.ducking) tRex.setDuck(true);
+    } else if (tRex.ducking) {
+        tRex.setDuck(false);
+    }
+
+    // Atualizar a visualização da rede neural
+    updateNNVisualization(agentOutput.inputs, agentOutput.hidden, decision);
+}
+
+function updateNNVisualization(inputs, hidden, decision) {
+    // Limpar classes ativas anteriores
+    for (let i = 0; i < 4; i++) document.getElementById(`nn-input-${i}`)?.classList.remove('active');
+    for (let i = 0; i < 8; i++) document.getElementById(`nn-hidden-${i}`)?.classList.remove('active');
+    for (let i = 0; i < 3; i++) document.getElementById(`nn-output-${i}`)?.classList.remove('active');
+
+    // Ativar neurônios de entrada que têm valor
+    if (inputs) {
+        const inputValues = Object.values(inputs);
+        for (let i = 0; i < inputValues.length; i++) {
+            if (inputValues[i] > 0) {
+                document.getElementById(`nn-input-${i}`)?.classList.add('active');
+            }
         }
-    } else if (Runner.instance_.tRex.ducking) {
-        // Levantar se não deve mais abaixar
-        Runner.instance_.tRex.setDuck(false);
     }
 
-    // Atualizar score
-    currentDino.score = Runner.instance_.distanceMeter.getActualDistance(Runner.instance_.distanceRan);
+    // Ativar neurônios da camada oculta
+    if (hidden) {
+        for (let i = 0; i < hidden.length; i++) {
+            if (hidden[i] > 0.5) { // Limiar de ativação
+                document.getElementById(`nn-hidden-${i}`)?.classList.add('active');
+            }
+        }
+    }
+
+    // Ativar neurônio de saída da decisão tomada
+    if (decision) {
+        if (decision.jump) document.getElementById('nn-output-0')?.classList.add('active');
+        else if (decision.duck) document.getElementById('nn-output-1')?.classList.add('active');
+        else if (decision.straight) document.getElementById('nn-output-2')?.classList.add('active');
+    }
 }
 
 function getGameInputs() {
     const tRex = Runner.instance_.tRex;
     const obstacles = Runner.instance_.horizon.obstacles;
 
-    let distance = 1000; // Distância padrão grande
+    let distance = 1000;
     let obstacleHeight = 0;
+    let obstacleWidth = 0;
+    let obstacleType = '';
 
     // Encontrar o próximo obstáculo
-    if (obstacles.length > 0) {
-        for (let obstacle of obstacles) {
-            if (obstacle.xPos > tRex.xPos) {
-                distance = obstacle.xPos - tRex.xPos;
-                obstacleHeight = obstacle.yPos;
-                break;
-            }
-        }
+    const nextObstacle = obstacles.find(o => o.xPos > tRex.xPos);
+
+    if (nextObstacle) {
+        distance = nextObstacle.xPos - tRex.xPos - tRex.config.WIDTH;
+        obstacleHeight = nextObstacle.yPos;
+        obstacleWidth = nextObstacle.width;
+        obstacleType = nextObstacle.typeConfig.type;
     }
 
-    return {
+    data = {
         distance: distance,
         obstacleHeight: obstacleHeight,
+        obstacleWidth: obstacleWidth,
         speed: Runner.instance_.currentSpeed,
         dinoY: tRex.yPos
-    };
+    }
+
+    return data;
 }
 
 function handleDeath() {
-    const currentDino = ga.getCurrentDino();
-    currentDino.alive = false;
+    const deadDino = ga.getCurrentDino();
+    deadDino.alive = false;
 
-    console.log(`Dino ${ga.currentDino + 1} morreu com score: ${currentDino.score}`);
+    // Grande penalidade por morrer
+    deadDino.score -= 50;
+
+    console.clear();
+    console.log(`Dino ${ga.currentDino + 1} morreu! Score final: ${deadDino.score.toFixed(2)}`);
+
+    // Exibir resumo da geração no console
+    logGenerationSummary();
 
     // Reiniciar o jogo
     Runner.instance_.restart();
@@ -178,8 +238,19 @@ function handleDeath() {
     // Próximo dino
     ga.nextDino();
 
-    console.log(`Geração: ${ga.generation}, Dino: ${ga.currentDino + 1}/${ga.populationSize}`);
+    console.log(`Próximo Dino: ${ga.currentDino + 1}/${ga.populationSize}`);
 }
+
+function logGenerationSummary() {
+    console.log(`--- Geração ${ga.generation} Resumo ---`);
+    let scores = ga.population.map((dino, index) => `Dino ${index + 1}: ${dino.score.toFixed(2)}`);
+    console.log(scores.join(' | '));
+    console.log(`Melhor Score da Geração: ${ga.bestScore.toFixed(2)}`);
+    
+}
+
+
+
 
 function updateStats() {
     const stats = ga.getStats();
@@ -192,8 +263,8 @@ function updateStats() {
 
     if (genElement) genElement.textContent = stats.generation;
     if (dinoElement) dinoElement.textContent = `${stats.currentDino}/${stats.totalDinos}`;
-    if (bestElement) bestElement.textContent = stats.allTimeBestScore;
-    if (currentElement) currentElement.textContent = stats.currentScore;
+    if (bestElement) bestElement.textContent = Math.round(stats.allTimeBestScore);
+    if (currentElement) currentElement.textContent = Math.round(stats.currentScore);
 }
 
 // Referências úteis (mantidas como comentário)

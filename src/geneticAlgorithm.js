@@ -49,6 +49,7 @@ class GeneticAlgorithm {
             if (dino.score > this.bestScore) {
                 this.bestScore = dino.score;
                 bestDino = dino;
+                console.log(`Melhor dinossauro: ${bestDino}`);
             }
             if (dino.fitness > this.bestFitness) {
                 this.bestFitness = dino.fitness;
@@ -67,6 +68,12 @@ class GeneticAlgorithm {
 
         // Gerar o resto da população através de seleção e crossover
         for (let i = 1; i < this.populationSize; i++) {
+            // Há dois metodos de popular.
+            // Vou usar o método de mutação genetica do melhor individuo para gerar os outros individuos.
+            let clone = bestDino.clone();
+            clone.mutate(this.mutationRate);
+
+            // A de baixo usaria seleção por torneio e crossover, mas decidi usar a mutação do melhor individuo para gerar os outros individuos.
             // Selecionar dois pais usando seleção por torneio
             let parent1 = this.selectParent();
             let parent2 = this.selectParent();
@@ -75,9 +82,9 @@ class GeneticAlgorithm {
             let child = parent1.crossover(parent2);
 
             // Aplicar mutação
-            child.mutate(this.mutationRate);
 
             newPopulation.push(child);
+            newPopulation.push(clone);
         }
 
         this.population = newPopulation;
